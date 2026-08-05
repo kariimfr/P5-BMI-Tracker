@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Healthy BMI Tracker &mdash; Proyek P5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F5F8F6;
+    --panel: #FFFFFF;
+    --ink: #12241F;
+    --ink-soft: #4C635C;
+    --teal: #0E3E3B;
+    --teal-2: #175951;
+    --line: #D8E3DE;
+    --mint: #E7F1EC;
+    --kurang: #E8B93C;
+    --normal: #3FA66B;
+    --lebih: #E8873C;
+    --obesitas: #DD4F44;
+    --radius: 16px;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; scroll-behavior: smooth; }
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .bg-grid{
+    position:fixed; inset:0; z-index:-1;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 42px 42px;
+    opacity:0.35;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 90%);
+  }
+
+  /* NAVBAR */
+  nav.navbar{
+    max-width:1180px;
+    margin:0 auto;
+    padding:16px 28px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom: 1px solid var(--line);
+    background: rgba(245, 248, 246, 0.85);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-brand{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-weight:700;
+    font-size:1.15rem;
+    color:var(--teal);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    text-decoration: none;
+  }
+  .nav-brand span{
+    width: 9px; height: 9px; background: var(--normal); border-radius: 50%; display: inline-block;
+  }
+  .nav-menu{
+    display:flex;
+    gap:18px;
+    list-style:none;
+    margin:0; padding:0;
+    font-size:0.85rem;
+    font-weight:500;
+  }
+  .nav-menu a{
+    color:var(--ink-soft);
+    text-decoration:none;
+    transition:color 0.2s;
+  }
+  .nav-menu a:hover{ color:var(--teal); }
+
+  header.hero{
+    max-width:1180px;
+    margin:0 auto;
+    padding:36px 28px 16px;
+  }
+
+  .eyebrow{
+    display:flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px; letter-spacing:0.14em; text-transform:uppercase;
+    color: var(--teal-2);
+    margin-bottom:12px;
+  }
+  .eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--normal); box-shadow:0 0 0 3px rgba(63,166,107,0.18); }
+
+  h1.title{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-weight:800;
+    font-size:clamp(2rem, 4vw, 3.2rem);
+    line-height:1.05;
+    letter-spacing:-0.02em;
+    margin:0 0 10px;
+    color:var(--teal);
+  }
+  h1.title em{
+    font-style:normal;
+    background: linear-gradient(180deg, transparent 62%, rgba(63,166,107,0.35) 62%);
+  }
+
+  .subtitle{
+    max-width:520px;
+    font-size:0.95rem;
+    color: var(--ink-soft);
+    margin-bottom:0;
+  }
+
+  /* ECG signature strip */
+  .ecg-wrap{
+    margin-top:24px;
+    border:1px solid var(--line);
+    background: var(--teal);
+    border-radius: var(--radius);
+    padding:0;
+    overflow:hidden;
+    position:relative;
+  }
+  .ecg-wrap svg{ display:block; width:100%; height:80px; }
+  .ecg-label{
+    position:absolute; top:10px; left:16px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px; letter-spacing:0.1em; text-transform:uppercase;
+    color: rgba(255,255,255,0.55);
+  }
+  .ecg-status{
+    position:absolute; top:10px; right:16px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px; letter-spacing:0.06em;
+    color: rgba(255,255,255,0.8);
+    text-align:right;
+  }
+  #ecgPath{
+    stroke: #6CE0A8;
+    stroke-width:2;
+    fill:none;
+    filter: drop-shadow(0 0 4px rgba(108,224,168,0.6));
+  }
+
+  main{
+    max-width:1180px;
+    margin:0 auto;
+    padding:24px 28px 20px;
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width: 920px){
+    main{ grid-template-columns: 1fr; }
+  }
+
+  .card{
+    background: var(--panel);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding:24px;
+  }
+
+  .card h2{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-size:1.25rem;
+    margin:0 0 4px;
+    color:var(--teal);
+    letter-spacing:-0.01em;
+  }
+  .card .hint{ color:var(--ink-soft); font-size:0.85rem; margin-bottom:18px; }
+
+  form .field{ margin-bottom:12px; }
+  form label{
+    display:block;
+    font-size:0.78rem;
+    font-weight:600;
+    color: var(--teal-2);
+    margin-bottom:5px;
+    letter-spacing:0.01em;
+  }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  input[type="text"], input[type="number"], select{
+    width:100%;
+    padding:8px 11px;
+    border-radius:8px;
+    border:1.5px solid var(--line);
+    background: var(--mint);
+    font-family:'Inter', sans-serif;
+    font-size:0.88rem;
+    color: var(--ink);
+    transition: border-color .15s ease, background .15s ease;
+  }
+  input:focus, select:focus{
+    outline:none;
+    border-color: var(--teal-2);
+    background: #fff;
+  }
+  input.err, select.err{ border-color: var(--obesitas); background:#FBEAE8; }
+
+  .radio-group{ display:flex; gap:8px; }
+  .radio-group label{
+    flex:1;
+    display:flex; align-items:center; justify-content:center;
+    gap:6px;
+    padding:8px 6px;
+    border-radius:8px;
+    border:1.5px solid var(--line);
+    background:var(--mint);
+    font-size:0.82rem;
+    font-weight:600;
+    color: var(--ink-soft);
+    cursor:pointer;
+    margin-bottom:0;
+  }
+  .radio-group input{ accent-color: var(--teal); width:13px; height:13px; }
+  .radio-group label:has(input:checked){
+    border-color:var(--teal-2);
+    background:#fff;
+    color:var(--teal);
+  }
+
+  .error-msg{
+    font-size:0.72rem;
+    color: var(--obesitas);
+    margin-top:3px;
+    min-height:1em;
+    font-weight:500;
+  }
+
+  .btn-row{ display:flex; gap:10px; margin-top:16px; }
+  button{
+    font-family:'Inter', sans-serif;
+    font-weight:700;
+    font-size:0.88rem;
+    border:none;
+    border-radius:8px;
+    padding:10px 16px;
+    cursor:pointer;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  button:active{ transform: scale(0.98); }
+  .btn-primary{
+    flex:1;
+    background: var(--teal);
+    color:#fff;
+    box-shadow: 0 4px 12px rgba(14,62,59,0.18);
+  }
+  .btn-primary:hover{ background:var(--teal-2); }
+  .btn-reset{
+    background:transparent;
+    color:var(--ink-soft);
+    border:1.5px solid var(--line);
+  }
+  .btn-reset:hover{ border-color:var(--obesitas); color:var(--obesitas); }
+
+  /* Result panel */
+  .result-card{ position:sticky; top:80px; }
+  .empty-state{
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+    padding: 24px 10px 10px;
+    color: var(--ink-soft);
+  }
+  .empty-state svg{ margin-bottom:12px; opacity:0.85; }
+  .empty-state p{ max-width:250px; font-size:0.85rem; }
+
+  .gauge-wrap{ display:flex; flex-direction:column; align-items:center; }
+  .gauge-value{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-weight:800;
+    font-size:2.5rem;
+    margin-top:-52px;
+    color: var(--teal);
+    letter-spacing:-0.02em;
+  }
+  .gauge-cat{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.75rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    padding:4px 10px;
+    border-radius:999px;
+    margin-top:4px;
+    font-weight:600;
+  }
+
+  .result-details{
+    width:100%;
+    margin-top:16px;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+  }
+  .detail-row{
+    display:flex; justify-content:space-between;
+    font-size:0.85rem;
+    padding:5px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .detail-row span:first-child{ color:var(--ink-soft); }
+  .detail-row span:last-child{ font-weight:600; }
+
+  .advice-box{
+    margin-top:16px;
+    background: var(--mint);
+    border-radius:8px;
+    padding:12px 14px;
+    border-left:4px solid var(--teal);
+  }
+  .advice-box h3{
+    margin:0 0 6px;
+    font-size:0.85rem;
+    color:var(--teal);
+  }
+  .advice-box ul{ margin:0; padding-left:14px; }
+  .advice-box li{ font-size:0.82rem; color:var(--ink); margin-bottom:3px; }
+
+  .legend{
+    display:grid; grid-template-columns:1fr 1fr; gap:6px;
+    margin-top:16px;
+  }
+  .legend div{
+    display:flex; align-items:center; gap:6px;
+    font-size:0.72rem;
+    color:var(--ink-soft);
+  }
+  .legend .swatch{ width:7px; height:7px; border-radius:2px; flex-shrink:0; }
+
+  /* Indikator status sync sheet */
+  .sync-status {
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.78rem;
+    margin-top:14px;
+    text-align:center;
+    color: var(--teal-2);
+    font-weight:600;
+    padding: 8px;
+    background: var(--mint);
+    border-radius: 8px;
+  }
+
+  /* SECTION TAMBAHAN (Panduan IMT & Tentang P5) */
+  .info-sections{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 28px 60px;
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:24px;
+  }
+  @media (max-width: 920px){
+    .info-sections{ grid-template-columns: 1fr; }
+  }
+
+  .info-card{
+    background: var(--panel);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding:24px;
+  }
+  .info-card h2{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-size:1.25rem;
+    margin:0 0 12px;
+    color:var(--teal);
+  }
+  .info-card p{
+    font-size:0.88rem;
+    color:var(--ink-soft);
+    margin-bottom:14px;
+  }
+  .imt-range-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .imt-range-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 12px;
+    background: var(--mint);
+    border-radius:8px;
+    font-size:0.82rem;
+  }
+  .imt-range-item span:first-child{
+    font-weight:600;
+    color:var(--teal);
+  }
+  .badge-range{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.72rem;
+    padding:2px 8px;
+    border-radius:99px;
+    font-weight:600;
+  }
+
+  .p5-features{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:10px;
+    margin-top:14px;
+  }
+  .p5-feat-box{
+    background: var(--mint);
+    padding:12px;
+    border-radius:8px;
+  }
+  .p5-feat-box h4{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-size:0.9rem;
+    margin:0 0 4px;
+    color:var(--teal);
+  }
+  .p5-feat-box p{
+    font-size:0.78rem;
+    margin:0;
+    color:var(--ink-soft);
+  }
+
+  footer{
+    text-align:center;
+    padding:14px;
+    font-size:0.75rem;
+    color: var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    #ecgPath{ animation:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="#" class="nav-brand"><span></span> BMI Tracker</a>
+  <ul class="nav-menu">
+    <li><a href="#">Beranda</a></li>
+    <li><a href="#panduanIMT">Panduan IMT</a></li>
+    <li><a href="#tentangP5">Tentang P5</a></li>
+  </ul>
+</nav>
+
+<header class="hero">
+  <div class="eyebrow"><span class="dot"></span> P5 BJR &middot; Proyek Kelas XI PPLG &middot; Indeks Massa Tubuh</div>
+  <h1 class="title">Healthy BMI<br><em>Tracker</em></h1>
+  <p class="subtitle">Masukkan data tubuhmu, dan sistem akan menghitung Indeks Massa Tubuh (IMT), menampilkan kategori status gizi, serta mengirim data langsung secara real-time ke Google Spreadsheet.</p>
+
+  <div class="ecg-wrap">
+    <div class="ecg-label">Monitor Status</div>
+    <div class="ecg-status" id="ecgStatus">Menunggu data&hellip;</div>
+    <svg viewBox="0 0 800 80" preserveAspectRatio="none">
+      <path id="ecgPath" d=""></path>
+    </svg>
+  </div>
+</header>
+
+<main>
+  <!-- FORM CARD -->
+  <section class="card" id="beranda">
+    <h2>Form Input</h2>
+    <p class="hint">Semua kolom wajib diisi dengan benar sebelum IMT dapat dihitung.</p>
+
+    <form id="bmiForm" novalidate>
+      <div class="field">
+        <label for="nama">Nama</label>
+        <input type="text" id="nama" placeholder="Contoh: Amanda Putri">
+        <div class="error-msg" id="err-nama"></div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Jenis Kelamin</label>
+          <div class="radio-group">
+            <label><input type="radio" name="gender" value="Laki-laki"> Laki-laki</label>
+            <label><input type="radio" name="gender" value="Perempuan"> Perempuan</label>
+          </div>
+          <div class="error-msg" id="err-gender"></div>
+        </div>
+        <div class="field">
+          <label for="umur">Umur (tahun)</label>
+          <input type="text" inputmode="numeric" id="umur" placeholder="Contoh: 17">
+          <div class="error-msg" id="err-umur"></div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="berat">Berat Badan (kg)</label>
+          <input type="text" inputmode="decimal" id="berat" placeholder="Contoh: 55">
+          <div class="error-msg" id="err-berat"></div>
+        </div>
+        <div class="field">
+          <label for="tinggi">Tinggi Badan (cm)</label>
+          <input type="text" inputmode="decimal" id="tinggi" placeholder="Contoh: 160">
+          <div class="error-msg" id="err-tinggi"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="submit" class="btn-primary" id="submitBtn">Hitung & Kirim ke Spreadsheet</button>
+        <button type="button" class="btn-reset" id="resetBtn">Reset</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- RESULT CARD -->
+  <section class="card result-card">
+    <h2>Hasil Perhitungan</h2>
+    <p class="hint">Grafik dan status sinkronisasi spreadsheet akan muncul di sini.</p>
+
+    <div id="emptyState" class="empty-state">
+      <svg width="50" height="50" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="30" stroke="#D8E3DE" stroke-width="2" stroke-dasharray="4 5"/>
+        <path d="M18 34 L26 34 L29 24 L35 42 L38 34 L46 34" stroke="#7BA98C" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p>Belum ada data. Isi form di sebelah kiri untuk melihat hasil IMT.</p>
+    </div>
+
+    <div id="resultContent" style="display:none;">
+      <div class="gauge-wrap">
+        <svg id="gaugeSvg" width="220" height="120" viewBox="0 0 260 150">
+          <path d="M20,140 A110,110 0 0,1 63,49" stroke="#E8B93C" stroke-width="18" fill="none" stroke-linecap="round"/>
+          <path d="M63,49 A110,110 0 0,1 130,30" stroke="#3FA66B" stroke-width="18" fill="none" stroke-linecap="round"/>
+          <path d="M130,30 A110,110 0 0,1 197,49" stroke="#E8873C" stroke-width="18" fill="none" stroke-linecap="round"/>
+          <path d="M197,49 A110,110 0 0,1 240,140" stroke="#DD4F44" stroke-width="18" fill="none" stroke-linecap="round"/>
+          <g id="needleGroup" transform="rotate(0 130 140)">
+            <line x1="130" y1="140" x2="130" y2="45" stroke="#12241F" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="130" cy="140" r="7" fill="#12241F"/>
+          </g>
+        </svg>
+        <div class="gauge-value" id="gaugeValue">0.0</div>
+        <div class="gauge-cat" id="gaugeCat">-</div>
+      </div>
+
+      <div class="result-details">
+        <div class="detail-row"><span>Nama</span><span id="outNama">-</span></div>
+        <div class="detail-row"><span>Jenis Kelamin</span><span id="outGender">-</span></div>
+        <div class="detail-row"><span>Berat Badan</span><span id="outBerat">-</span></div>
+        <div class="detail-row"><span>Tinggi Badan</span><span id="outTinggi">-</span></div>
+        <div class="detail-row"><span>Nilai IMT</span><span id="outImt">-</span></div>
+      </div>
+
+      <div class="advice-box">
+        <h3>Saran Kesehatan</h3>
+        <ul id="adviceList"></ul>
+      </div>
+
+      <!-- Status Live Sync ke Spreadsheet -->
+      <div class="sync-status" id="syncStatus">Menunggu pengiriman data...</div>
+    </div>
+
+    <div class="legend">
+      <div><span class="swatch" style="background:#E8B93C"></span> Berat Badan Kurang</div>
+      <div><span class="swatch" style="background:#3FA66B"></span> Normal</div>
+      <div><span class="swatch" style="background:#E8873C"></span> Berat Badan Berlebih</div>
+      <div><span class="swatch" style="background:#DD4F44"></span> Obesitas</div>
+    </div>
+  </section>
+</main>
+
+<!-- INFORMASI TAMBAHAN (Panduan IMT & Tentang P5) -->
+<section class="info-sections">
+  <div class="info-card" id="panduanIMT">
+    <h2>Panduan IMT (Indeks Massa Tubuh)</h2>
+    <p>IMT adalah standar baku sederhana yang digunakan untuk memantau status gizi seseorang berdasarkan perbandingan berat dan tinggi badan.</p>
+    <div class="imt-range-list">
+      <div class="imt-range-item">
+        <span>Berat Badan Kurang</span>
+        <span class="badge-range" style="background:#FBF2DA; color:#E8B93C;">&lt; 18.5</span>
+      </div>
+      <div class="imt-range-item">
+        <span>Normal (Ideal)</span>
+        <span class="badge-range" style="background:#E4F3EA; color:#3FA66B;">18.5 &ndash; 24.9</span>
+      </div>
+      <div class="imt-range-item">
+        <span>Berat Badan Berlebih</span>
+        <span class="badge-range" style="background:#FCE9DA; color:#E8873C;">25.0 &ndash; 29.9</span>
+      </div>
+      <div class="imt-range-item">
+        <span>Obesitas</span>
+        <span class="badge-range" style="background:#FBE3E1; color:#DD4F44;">&ge; 30.0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-card" id="tentangP5">
+    <h2>Tentang Proyek P5</h2>
+    <p>Proyek Penguatan Profil Pelajar Pancasila (P5) dirancang untuk melatih kreativitas, kolaborasi, serta penerapan skill teknis nyata bagi siswa SMK.</p>
+    <div class="p5-features">
+      <div class="p5-feat-box">
+        <h4>Web Development</h4>
+        <p>Dibangun menggunakan HTML5, CSS modern, serta JavaScript interaktif.</p>
+      </div>
+      <div class="p5-feat-box">
+        <h4>Kesehatan Mandiri</h4>
+        <p>Mendorong kesadaran pola hidup sehat sejak usia sekolah.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>Healthy BMI Tracker &mdash; Proyek P5 BJR &middot; Kelas XI PPLG</footer>
+
+<script>
+  // ---------- URL WEB APP GOOGLE APPS SCRIPT BARU ----------
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxotQf--6Jg8u3P2i1csvdqZ5XPV0bIamKrOCmNSsv3k4VdIaUjQBRU-Xr0m4HoESAtMw/exec';
+
+  const ecgPath = document.getElementById('ecgPath');
+  const ecgStatus = document.getElementById('ecgStatus');
+  let ecgOffset = 0;
+  let ecgMode = 'idle';
+
+  function getSegmentPoints(mode){
+    if(mode === 'idle'){
+      return [[0,40],[150,40],[165,35],[180,40],[200,40]];
+    }
+    return [[0,40],[30,40],[45,40],[55,10],[65,70],[75,25],[88,40],[110,40],[150,40],[165,35],[180,40],[200,40]];
+  }
+
+  function renderEcg(){
+    const seg = getSegmentPoints(ecgMode);
+    let points = [];
+    for(let i=-1;i<5;i++){
+      seg.forEach(pt => {
+        points.push([pt[0] + i*200 - ecgOffset, pt[1]]);
+      });
+    }
+    let d = 'M' + points[0][0] + ',' + points[0][1];
+    for(let i=1;i<points.length;i++){
+      d += ' L' + points[i][0] + ',' + points[i][1];
+    }
+    ecgPath.setAttribute('d', d);
+  }
+
+  function animateEcg(){
+    ecgOffset += 3;
+    if(ecgOffset > 200) ecgOffset = 0;
+    renderEcg();
+    requestAnimationFrame(animateEcg);
+  }
+  animateEcg();
+
+  // ---------- Form & Spreadsheet Logic ----------
+  const form = document.getElementById('bmiForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const emptyState = document.getElementById('emptyState');
+  const resultContent = document.getElementById('resultContent');
+  const syncStatus = document.getElementById('syncStatus');
+
+  const fields = {
+    nama: document.getElementById('nama'),
+    umur: document.getElementById('umur'),
+    berat: document.getElementById('berat'),
+    tinggi: document.getElementById('tinggi'),
+  };
+  const errs = {
+    nama: document.getElementById('err-nama'),
+    gender: document.getElementById('err-gender'),
+    umur: document.getElementById('err-umur'),
+    berat: document.getElementById('err-berat'),
+    tinggi: document.getElementById('err-tinggi'),
+  };
+
+  function clearErrors(){
+    Object.values(errs).forEach(e => e.textContent = '');
+    Object.values(fields).forEach(f => f.classList.remove('err'));
+  }
+
+  function isNumeric(str){
+    return /^[0-9]+([.,][0-9]+)?$/.test(str.trim());
+  }
+
+  function validate(){
+    clearErrors();
+    let valid = true;
+
+    const nama = fields.nama.value.trim();
+    if(nama === ''){
+      errs.nama.textContent = 'Nama wajib diisi.';
+      fields.nama.classList.add('err');
+      valid = false;
+    }
+
+    const genderChecked = document.querySelector('input[name="gender"]:checked');
+    if(!genderChecked){
+      errs.gender.textContent = 'Pilih jenis kelamin.';
+      valid = false;
+    }
+
+    const umurVal = fields.umur.value.trim();
+    if(umurVal === ''){
+      errs.umur.textContent = 'Umur wajib diisi.';
+      fields.umur.classList.add('err');
+      valid = false;
+    } else if(!/^[0-9]+$/.test(umurVal)){
+      errs.umur.textContent = 'Umur harus berupa angka bulat.';
+      fields.umur.classList.add('err');
+      valid = false;
+    }
+
+    const beratVal = fields.berat.value.trim();
+    if(beratVal === ''){
+      errs.berat.textContent = 'Berat badan wajib diisi.';
+      fields.berat.classList.add('err');
+      valid = false;
+    } else if(!isNumeric(beratVal)){
+      errs.berat.textContent = 'Berat badan harus berupa angka.';
+      fields.berat.classList.add('err');
+      valid = false;
+    } else if(parseFloat(beratVal.replace(',','.')) <= 0){
+      errs.berat.textContent = 'Berat badan harus > 0.';
+      fields.berat.classList.add('err');
+      valid = false;
+    }
+
+    const tinggiVal = fields.tinggi.value.trim();
+    if(tinggiVal === ''){
+      errs.tinggi.textContent = 'Tinggi badan wajib diisi.';
+      fields.tinggi.classList.add('err');
+      valid = false;
+    } else if(!isNumeric(tinggiVal)){
+      errs.tinggi.textContent = 'Tinggi badan harus berupa angka.';
+      fields.tinggi.classList.add('err');
+      valid = false;
+    } else if(parseFloat(tinggiVal.replace(',','.')) <= 0){
+      errs.tinggi.textContent = 'Tinggi badan harus > 0.';
+      fields.tinggi.classList.add('err');
+      valid = false;
+    }
+
+    return valid;
+  }
+
+  function getCategory(imt){
+    if(imt < 18.5) return { key:'kurang', label:'Berat Badan Kurang', color:'#E8B93C', bg:'#FBF2DA' };
+    if(imt < 25) return { key:'normal', label:'Normal', color:'#3FA66B', bg:'#E4F3EA' };
+    if(imt < 30) return { key:'lebih', label:'Berat Badan Berlebih', color:'#E8873C', bg:'#FCE9DA' };
+    return { key:'obesitas', label:'Obesitas', color:'#DD4F44', bg:'#FBE3E1' };
+  }
+
+  const advices = {
+    kurang: [
+      'Tingkatkan konsumsi makanan bergizi seimbang.',
+      'Konsultasikan dengan tenaga kesehatan bila diperlukan.'
+    ],
+    normal: [
+      'Pertahankan pola makan sehat.',
+      'Lakukan olahraga secara rutin setiap minggu.'
+    ],
+    lebih: [
+      'Kurangi konsumsi makanan tinggi gula dan lemak jenuh.',
+      'Tingkatkan aktivitas fisik harian.'
+    ],
+    obesitas: [
+      'Terapkan perubahan gaya hidup sehat secara bertahap.',
+      'Konsultasikan dengan dokter atau ahli gizi profesional.'
+    ]
+  };
+
+  function setGaugeNeedle(imt){
+    const clamped = Math.max(10, Math.min(40, imt));
+    const pct = (clamped - 10) / (40 - 10);
+    const angle = -90 + pct * 180;
+    document.getElementById('needleGroup').setAttribute('transform', `rotate(${angle} 130 140)`);
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    if(!validate()) {
+      ecgStatus.textContent = 'Data belum valid';
+      ecgMode = 'idle';
+      return;
+    }
+
+    const nama = fields.nama.value.trim();
+    const gender = document.querySelector('input[name="gender"]:checked').value;
+    const umur = fields.umur.value.trim();
+    const berat = parseFloat(fields.berat.value.trim().replace(',','.'));
+    const tinggiCm = parseFloat(fields.tinggi.value.trim().replace(',','.'));
+    const tinggiM = tinggiCm / 100;
+    const imt = berat / (tinggiM * tinggiM);
+    const imtRounded = imt.toFixed(2);
+
+    const cat = getCategory(imt);
+
+    document.getElementById('outNama').textContent = nama;
+    document.getElementById('outGender').textContent = gender;
+    document.getElementById('outBerat').textContent = berat + ' kg';
+    document.getElementById('outTinggi').textContent = tinggiCm + ' cm';
+    document.getElementById('outImt').textContent = imtRounded;
+
+    document.getElementById('gaugeValue').textContent = imtRounded;
+    document.getElementById('gaugeValue').style.color = cat.color;
+    const gaugeCatEl = document.getElementById('gaugeCat');
+    gaugeCatEl.textContent = cat.label;
+    gaugeCatEl.style.color = cat.color;
+    gaugeCatEl.style.background = cat.bg;
+
+    setGaugeNeedle(imt);
+
+    const adviceList = document.getElementById('adviceList');
+    adviceList.innerHTML = '';
+    advices[cat.key].forEach(item => {
+      const li = document.createElement('li');
+      li.textContent = item;
+      adviceList.appendChild(li);
+    });
+    document.querySelector('.advice-box').style.borderLeftColor = cat.color;
+
+    emptyState.style.display = 'none';
+    resultContent.style.display = 'block';
+
+    ecgMode = 'beat';
+    ecgStatus.textContent = 'IMT ' + imtRounded + ' · ' + cat.label;
+
+    // Kirim data secara Live ke Google Spreadsheet
+    syncStatus.textContent = '⏳ Mengirim data ke Spreadsheet...';
+    submitBtn.disabled = true;
+
+    const payload = {
+      nama: nama,
+      gender: gender,
+      umur: umur,
+      berat: berat,
+      tinggi: tinggiCm,
+      imt: imtRounded,
+      kategori: cat.label
+    };
+
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(() => {
+      syncStatus.textContent = '✅ Sukses! Data langsung masuk ke Google Sheet.';
+      submitBtn.disabled = false;
+    }).catch(err => {
+      syncStatus.textContent = '❌ Gagal mengirim data. Periksa koneksi internet.';
+      submitBtn.disabled = false;
+    });
+  });
+
+  resetBtn.addEventListener('click', function(){
+    form.reset();
+    clearErrors();
+    emptyState.style.display = 'flex';
+    resultContent.style.display = 'none';
+    ecgMode = 'idle';
+    ecgStatus.textContent = 'Menunggu data…';
+  });
+</script>
+</body>
+</html>
